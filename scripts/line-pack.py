@@ -22,6 +22,8 @@ try:
 except ImportError:
     sys.exit("需要 Pillow：pip3 install pillow")
 
+# 尺寸與張數同 src/utils/stickerSpecs.js 的 STICKER_SPECS.sticker（一般貼圖），改規格要兩邊一起改。
+# 只支援一般貼圖，表情貼（180×180）不適用。
 STICKER_MAX = (370, 320)
 MARGIN = 10
 MAX_BYTES = 1_000_000
