@@ -6,7 +6,7 @@
 
 來源資料夾裡的 PNG 依檔名排序，依序變成 01.png、02.png…
 - 貼圖：裁掉透明邊，縮到 370×320 以內（四周留 10px），寬高為偶數
-- main.png 240×240、tab.png 96×74：預設用第 1 張，可用 --main / --tab 指定第幾張
+- main.png 240×240、tab.png 96×74：預設用第 1 張；--main / --tab 可給第幾張，或另外畫好的 PNG 路徑
 - 產出 <輸出資料夾>/ 與 <輸出資料夾>.zip，最後檢查尺寸與單檔 1MB 上限
 
 需要 Pillow（pip3 install pillow）。
@@ -53,17 +53,28 @@ def main():
     ap = argparse.ArgumentParser(description="已去背 PNG → LINE 貼圖規格 zip")
     ap.add_argument("src", help="已去背 PNG 所在資料夾")
     ap.add_argument("--out", help="輸出資料夾（預設：<來源資料夾>-line）")
-    ap.add_argument("--main", type=int, default=1, help="主圖用第幾張（從 1 起算）")
-    ap.add_argument("--tab", type=int, default=1, help="標籤圖用第幾張（從 1 起算）")
+    ap.add_argument("--main", default="1", help="主圖：第幾張（從 1 起算），或另外畫好的 PNG 路徑")
+    ap.add_argument("--tab", default="1", help="標籤圖：第幾張（從 1 起算），或另外畫好的 PNG 路徑")
     args = ap.parse_args()
 
     src = os.path.abspath(os.path.expanduser(args.src))
     files = sorted(glob.glob(os.path.join(src, "*.png")))
     if not files:
         sys.exit(f"找不到 PNG：{src}")
-    for n, label in ((args.main, "--main"), (args.tab, "--tab")):
-        if not 1 <= n <= len(files):
-            sys.exit(f"{label} 要在 1～{len(files)} 之間")
+    def pick(value, label):
+        """數字 → 第 N 張貼圖；否則當成 PNG 路徑。"""
+        if value.isdigit():
+            n = int(value)
+            if not 1 <= n <= len(files):
+                sys.exit(f"{label} 要在 1～{len(files)} 之間")
+            return files[n - 1]
+        path = os.path.abspath(os.path.expanduser(value))
+        if not os.path.isfile(path):
+            sys.exit(f"{label} 找不到檔案：{path}")
+        return path
+
+    main_src = pick(args.main, "--main")
+    tab_src = pick(args.tab, "--tab")
 
     out = os.path.abspath(os.path.expanduser(args.out or src.rstrip("/") + "-line"))
     os.makedirs(out, exist_ok=True)
@@ -80,8 +91,8 @@ def main():
         canvas.save(os.path.join(out, name), optimize=True)
         names.append(name)
 
-    make_fixed(Image.open(files[args.main - 1]).convert("RGBA"), 240, 240, 6).save(os.path.join(out, "main.png"), optimize=True)
-    make_fixed(Image.open(files[args.tab - 1]).convert("RGBA"), 96, 74, 2).save(os.path.join(out, "tab.png"), optimize=True)
+    make_fixed(Image.open(main_src).convert("RGBA"), 240, 240, 6).save(os.path.join(out, "main.png"), optimize=True)
+    make_fixed(Image.open(tab_src).convert("RGBA"), 96, 74, 2).save(os.path.join(out, "tab.png"), optimize=True)
     names += ["main.png", "tab.png"]
 
     zip_path = out.rstrip("/") + ".zip"
