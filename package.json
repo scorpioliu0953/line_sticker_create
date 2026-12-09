@@ -10,7 +10,8 @@
     "deploy": "gh-pages -d dist",
     "build:dev": "VITE_BASE_PATH=/line_sticker_create/dev/ vite build",
     "deploy:dev": "npm run build:dev && gh-pages -d dist --dest dev",
-    "line-sticker-text": "node scripts/line-sticker-text.mjs"
+    "line-sticker-text": "node scripts/line-sticker-text.mjs",
+    "line-pack": "python3 scripts/line-pack.py"
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
